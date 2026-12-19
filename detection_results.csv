@@ -1,0 +1,21 @@
+DateTime,TagID,DefectCount,LargestRatio,Concentrated,Grade,Reason
+2026-11-17 11:38:11,WAITING FOR SCAN...,2,0.43%,No,Acceptable,Minor scattered defects detected
+2026-11-17 11:42:13,Student 1,4,0.98%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-11-17 11:44:28,Student 2,4,0.98%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-11-19 09:27:46,WAITING FOR SCAN...,7,2.15%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-11-19 09:27:46,WAITING FOR SCAN...,7,2.15%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-11-19 09:53:50,WAITING FOR SCAN...,2,0.40%,No,Acceptable,Minor scattered defects detected
+2026-11-19 10:01:34,WAITING FOR SCAN...,2,0.43%,No,Acceptable,Minor scattered defects detected
+2026-11-19 10:58:02,WAITING FOR SCAN...,2,0.43%,No,Acceptable,Minor scattered defects detected
+2026-12-09 20:28:50,Student 2,11,5.37%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-12-09 20:30:12,Student 2,9,1.10%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-12-09 20:36:10,Student 1,9,0.65%,Yes,Reject,Concentrated defects detected (distance < 80 pixels)
+2026-12-10 09:30:00,Student 2,0,0.00%,No,Good,Both weld beads detected; no defect detected
+2026-12-10 09:31:20,Student 2,1,0.35%,No,Acceptable,Minor scattered defects detected
+2026-12-10 10:15:10,Student 2,2,0.45%,No,Acceptable,Minor scattered defects detected
+2026-12-11 21:04:47,Kugan,0,0.00%,No,N/A,0,0,0,0,0.00%,ERROR,Inspection Error,Both reference weld beads were not detected
+2026-12-11 21:10:08,Kugan,0,0.00%,No,N/A,0,0,0,0,0.00%,ERROR,Inspection Error,Both reference weld beads were not detected
+2026-12-11 21:10:52,Kugan,0,0.00%,No,N/A,0,0,0,0,0.00%,ERROR,Inspection Error,Both reference weld beads were not detected
+2026-12-11 21:11:15,Kugan,11,5.37%,Yes,25.12,3,1,1,5,33.33%,GRADE 2,Fair,Fair. Defect ratio: 3/5; defect count: 1/5; defect concentration: 1/5.
+2026-12-11 21:59:47,WAITING FOR SCAN...,11,5.37%,Yes,25.12,3,1,1,5,33.33%,GRADE 2,Fair,Fair. Defect ratio: 3/5; defect count: 1/5; defect concentration: 1/5.
+2026-12-17 10:28:05,Kugan,2,0.36%,No,132.22,4,3,3,10,66.67%,GRADE 4,Very Good,Very Good. Defect ratio: 4/5; defect count: 3/5; defect concentration: 3/5.
