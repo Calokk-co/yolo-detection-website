@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Welding Inspection Terminal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">QUALITY CONTROL / COMPUTER VISION</div>
+                <h1>AI WELDING INSPECTION TERMINAL</h1>
+            </div>
+        </header>
+
+        <main>
+            <section class="toolbar">
+                <button class="btn btn-primary" id="startCamera">▶ START CAMERA</button>
+                <button class="btn" id="capture">◎ MANUAL CAPTURE</button>
+                <label class="btn btn-purple upload-label" for="imageUpload">↑ UPLOAD IMAGE</label>
+                <input type="file" id="imageUpload" accept=".jpg,.jpeg,.png,.bmp" hidden>
+                <button class="btn" id="retake">↻ RETAKE</button>
+                <button class="btn btn-blue" id="save">▣ SAVE DATA</button>
+                <button class="btn btn-danger" id="stopCamera">■ STOP CAMERA</button>
+            </section>
+
+            <section class="dashboard-grid">
+                <!-- LEFT: camera + diagnostic reason -->
+                <div class="left-column">
+                    <div class="panel camera-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <div class="eyebrow">VISUAL INSPECTION</div>
+                                <h2>Inspection Camera</h2>
+                            </div>
+                            <span class="status-pill" id="cameraPill">CAMERA OFFLINE</span>
+                        </div>
+                        <div class="camera-view">
+                            <img id="videoFeed" src="/video_feed" alt="Camera preview">
+                            <div class="camera-placeholder" id="cameraPlaceholder">
+                                <div class="camera-icon">▣</div>
+                                <strong>CAMERA OFFLINE</strong>
+                                <span>Start the camera or upload a welding sample</span>
+                            </div>
+                        </div>
+                        <div class="camera-footer">
+                            <span>YOLOv8 OBJECT DETECTION</span>
+                            <span>LIVE / CAPTURED FRAME</span>
+                        </div>
+                    </div>
+
+                    <div class="panel reason-panel">
+                        <div class="eyebrow">DIAGNOSTIC REASON</div>
+                        <p id="reason">Scan an RFID card to begin.</p>
+                    </div>
+                </div>
+
+                <!-- RIGHT: student, grade, metrics, scoring -->
+                <div class="right-column">
+                    <div class="panel student-panel">
+                        <div class="eyebrow">RFID IDENTIFICATION</div>
+                        <div class="student-label">ACTIVE STUDENT</div>
+                        <div class="student-name" id="studentName">WAITING FOR SCAN...</div>
+                        <div class="small-note">Scan a registered RFID card to begin a new inspection.</div>
+                    </div>
+
+                    <div class="panel grade-panel" id="gradePanel">
+                        <div class="eyebrow">FINAL EVALUATION</div>
+                        <div class="grade-value" id="gradeValue">WAITING</div>
+                        <div class="grade-caption" id="gradeCaption">Awaiting inspection</div>
+                        <div class="percentage-value" id="percentageValue">0.0%</div>
+                        <div class="score-caption" id="totalPoints">Total Score: 0/15</div>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="panel metric-card">
+                            <div class="eyebrow">DEFECT COUNT</div>
+                            <div class="metric-value" id="defectCount">0</div>
+                        </div>
+                        <div class="panel metric-card">
+                            <div class="eyebrow">CONCENTRATED</div>
+                            <div class="metric-value" id="concentrated">-</div>
+                        </div>
+                    </div>
+
+                    <div class="panel ratio-panel">
+                        <div class="metric-heading">
+                            <span class="eyebrow">LARGEST DEFECT RATIO</span>
+                            <strong id="largestRatio">0.0%</strong>
+                        </div>
+                        <div class="progress-track"><div class="progress-fill" id="ratioFill"></div></div>
+                        <div class="small-note">Largest detected defect area relative to combined weld-bead area.</div>
+                    </div>
+
+                    <div class="panel scoring-panel">
+                        <div class="eyebrow">DETAILED GRADING ASSESSMENT</div>
+                        <div class="score-row"><span>Largest Defect Ratio</span><strong id="ratioPoints">0/5</strong></div>
+                        <div class="score-row"><span>Number of Defects</span><strong id="countPoints">0/5</strong></div>
+                        <div class="score-row"><span>Defect Concentration</span><strong id="concentrationPoints">0/5</strong></div>
+                        <div class="score-row"><span>Minimum Defect Distance</span><strong id="minimumDistance">N/A</strong></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOTTOM: system status + legend (right), registration (left, spans both rows) -->
+            <section class="bottom-row">
+                <div class="panel system-panel">
+                    <div class="eyebrow">SYSTEM STATUS</div>
+                    <div id="systemStatus">SYSTEM STANDBY</div>
+                </div>
+                <div class="panel legend-panel">
+                    <div class="eyebrow">GRADING INDICATORS</div>
+                    <div class="legend-items grade-legend">
+                        <span>GRADE 5 · EXCELLENT (80–100%)</span>
+                        <span>GRADE 4 · VERY GOOD (60–79%)</span>
+                        <span>GRADE 3 · GOOD (40–59%)</span>
+                        <span>GRADE 2 · FAIR (20–39%)</span>
+                        <span>GRADE 1 · POOR (0–19%)</span>
+                    </div>
+                </div>
+                <div class="panel registration-panel" id="registrationPanel">
+                    <div class="eyebrow">NEW STUDENT REGISTRATION</div>
+                    <div class="small-note" id="registrationPrompt">Scan an unregistered matric card to register it.</div>
+                    <div class="registration-uid" id="registrationUid">No new card detected</div>
+                    <div class="registration-controls">
+                        <input type="text" id="registrationName" placeholder="Enter student name" maxlength="80">
+                        <button class="btn btn-primary" id="registerStudent" type="button" disabled>REGISTER CARD</button>
+                    </div>
+                    <div class="small-note" id="registrationMessage">Registered cards are saved on this laptop.</div>
+                </div>
+            </section>
+            <!-- GRADING RUBRIC (collapsible, no JavaScript needed) -->
+            <details class="panel rubric-panel" id="gradingRubric">
+                <summary>
+                    <div>
+                        <div class="eyebrow">ASSESSMENT METHOD</div>
+                        <h2>Inspection Grading Rubric</h2>
+                    </div>
+                    <span class="rubric-toggle"></span>
+                </summary>
+
+                <div class="rubric-body">
+                    <div class="rubric-grid">
+                        <div class="rubric-card">
+                            <div class="rubric-card-head">
+                                <span class="rubric-big">05</span>
+                                <div><h3>Largest Defect Ratio</h3><small>0–5 points</small></div>
+                            </div>
+                            <div class="rubric-row"><span>0%</span><span class="pts p5">5</span></div>
+                            <div class="rubric-row"><span>Above 0% to 5%</span><span class="pts p4">4</span></div>
+                            <div class="rubric-row"><span>Above 5% to 10%</span><span class="pts p3">3</span></div>
+                            <div class="rubric-row"><span>Above 10% to below 15%</span><span class="pts p2">2</span></div>
+                            <div class="rubric-row"><span>15% or above</span><span class="pts p1">1</span></div>
+                        </div>
+
+                        <div class="rubric-card">
+                            <div class="rubric-card-head">
+                                <span class="rubric-big">05</span>
+                                <div><h3>Number of Defects</h3><small>0–5 points</small></div>
+                            </div>
+                            <div class="rubric-row"><span>0 defects</span><span class="pts p5">5</span></div>
+                            <div class="rubric-row"><span>1 defect</span><span class="pts p4">4</span></div>
+                            <div class="rubric-row"><span>2 defects</span><span class="pts p3">3</span></div>
+                            <div class="rubric-row"><span>3 defects</span><span class="pts p2">2</span></div>
+                            <div class="rubric-row"><span>More than 3 defects</span><span class="pts p1">1</span></div>
+                        </div>
+
+                        <div class="rubric-card">
+                            <div class="rubric-card-head">
+                                <span class="rubric-big">05</span>
+                                <div><h3>Defect Concentration</h3><small>0–5 points · minimum centre-to-centre distance</small></div>
+                            </div>
+                            <div class="rubric-row"><span>Fewer than 2 defects *</span><span class="pts p5">5</span></div>
+                            <div class="rubric-row"><span>160 px or above</span><span class="pts p4">4</span></div>
+                            <div class="rubric-row"><span>120 px to below 160 px</span><span class="pts p3">3</span></div>
+                            <div class="rubric-row"><span>80 px to below 120 px</span><span class="pts p2">2</span></div>
+                            <div class="rubric-row"><span>Below 80 px</span><span class="pts p1">1</span></div>
+                        </div>
+                    </div>
+
+                    <div class="rubric-formula">
+                        TOTAL SCORE = RATIO POINTS + DEFECT COUNT POINTS + CONCENTRATION POINTS &nbsp;·&nbsp; MAXIMUM 15 POINTS
+                    </div>
+
+                    <div class="rubric-grades">
+                        <div class="rubric-grade g5"><span>GRADE 5</span><strong>Excellent</strong><em>12–15 pts</em><small>80–100%</small></div>
+                        <div class="rubric-grade g4"><span>GRADE 4</span><strong>Very Good</strong><em>9–11 pts</em><small>60–79%</small></div>
+                        <div class="rubric-grade g3"><span>GRADE 3</span><strong>Good</strong><em>6–8 pts</em><small>40–59%</small></div>
+                        <div class="rubric-grade g2"><span>GRADE 2</span><strong>Fair</strong><em>3–5 pts</em><small>20–39%</small></div>
+                        <div class="rubric-grade g1"><span>GRADE 1</span><strong>Poor</strong><em>0–2 pts</em><small>Below 20%</small></div>
+                    </div>
+
+                    <p class="rubric-note">* When fewer than two defects are detected, concentration cannot be assessed, so the system assigns 5 points by default.</p>
+                </div>
+            </details>
+
+            <div class="toast" id="toast" role="status"></div>
+        </main>
+
+        <footer>AI WELDING INSPECTION SYSTEM <span>•</span> LOCAL LAPTOP DASHBOARD</footer>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
