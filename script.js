@@ -1,7 +1,15 @@
+
 const $ = (id) => document.getElementById(id);
+
+let browserCameraStream = null;
+let browserCameraActive = false;
 
 function toast(message) {
     const el = $("toast");
+    if (!el) {
+        console.log(message);
+        return;
+    }
     el.textContent = message;
     el.classList.add("show");
     clearTimeout(window.toastTimer);
@@ -22,6 +30,148 @@ async function postAction(url, body = null) {
         toast("Connection error: " + error.message);
         return null;
     }
+}
+
+// Use the browser webcam, not OpenCV's camera on the Render server.
+function ensureBrowserVideoElement() {
+    let video = $("videoFeed");
+    if (!video) {
+        toast("Cannot find the video output element (videoFeed) in the GUI.");
+        return null;
+    }
+
+    if (video.tagName.toLowerCase() !== "video") {
+        const replacement = document.createElement("video");
+        replacement.id = video.id;
+        replacement.className = video.className;
+        replacement.style.cssText = video.style.cssText;
+        replacement.setAttribute("playsinline", "");
+        replacement.setAttribute("autoplay", "");
+        replacement.setAttribute("muted", "");
+        video.replaceWith(replacement);
+        video = replacement;
+    }
+
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    return video;
+}
+
+async function startBrowserCamera() {
+    if (browserCameraActive && browserCameraStream) {
+        toast("Camera is already running.");
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast("Camera access is not supported. Open the website using HTTPS in a modern browser.");
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+
+        const video = ensureBrowserVideoElement();
+        if (!video) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        }
+
+        browserCameraStream = stream;
+        video.srcObject = stream;
+        await video.play();
+
+        browserCameraActive = true;
+        const placeholder = $("cameraPlaceholder");
+        if (placeholder) placeholder.classList.add("hidden");
+        video.style.visibility = "visible";
+
+        const pill = $("cameraPill");
+        if (pill) {
+            pill.textContent = "CAMERA ONLINE";
+            pill.classList.add("online");
+        }
+
+        toast("Camera started.");
+    } catch (error) {
+        console.error("Browser camera start failed:", error);
+        toast("Cannot start camera: " + error.message + ". Allow camera permission in your browser.");
+    }
+}
+
+function stopBrowserCamera() {
+    if (browserCameraStream) {
+        browserCameraStream.getTracks().forEach(track => track.stop());
+        browserCameraStream = null;
+    }
+
+    const video = $("videoFeed");
+    if (video && video.tagName.toLowerCase() === "video") {
+        video.pause();
+        video.srcObject = null;
+        video.style.visibility = "hidden";
+    }
+
+    browserCameraActive = false;
+
+    const placeholder = $("cameraPlaceholder");
+    if (placeholder) placeholder.classList.remove("hidden");
+
+    const pill = $("cameraPill");
+    if (pill) {
+        pill.textContent = "CAMERA OFFLINE";
+        pill.classList.remove("online");
+    }
+
+    toast("Camera stopped.");
+}
+
+async function sendImageForInspection(blob, filename = "camera_capture.jpg") {
+    const form = new FormData();
+    form.append("image", blob, filename);
+
+    try {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: form
+        });
+        const data = await response.json();
+        toast(data.message || (data.ok ? "Inspection completed." : "Upload failed."));
+        if (!response.ok || !data.ok) console.warn(data.message);
+        await refreshStatus();
+        return data;
+    } catch (error) {
+        toast("Upload/inspection error: " + error.message);
+        console.error(error);
+        return null;
+    }
+}
+
+async function captureBrowserCamera() {
+    const video = $("videoFeed");
+    if (!browserCameraActive || !video || !video.videoWidth || !video.videoHeight) {
+        toast("Start the camera first and wait for the video to appear.");
+        return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(async (blob) => {
+        if (!blob) {
+            toast("Could not capture an image from the camera.");
+            return;
+        }
+        await sendImageForInspection(blob, "camera_capture.jpg");
+    }, "image/jpeg", 0.92);
 }
 
 async function refreshStatus() {
@@ -70,36 +220,34 @@ async function refreshStatus() {
         $("ratioFill").style.width = Math.min((ratio / 15) * 100, 100) + "%";
         $("ratioFill").style.background = ratio >= 15 ? "#f05252" : "#3b91f5";
 
-        $("cameraPill").textContent = s.camera_online ? "CAMERA ONLINE" : "CAMERA OFFLINE";
-        $("cameraPill").classList.toggle("online", !!s.camera_online);
+        // Keep camera status controlled by the browser camera state.
+        $("cameraPill").textContent = browserCameraActive ? "CAMERA ONLINE" : "CAMERA OFFLINE";
+        $("cameraPill").classList.toggle("online", browserCameraActive);
 
-        const hasPreview = !!s.camera_online || (s.grade && s.grade !== "WAITING") || (s.status || "").includes("RFID SCANNED");
-
+        const hasPreview = browserCameraActive || (s.grade && s.grade !== "WAITING");
         $("cameraPlaceholder").classList.toggle("hidden", hasPreview);
-        $("videoFeed").style.visibility = hasPreview ? "visible" : "hidden";
+        const video = $("videoFeed");
+        if (video) video.style.visibility = hasPreview ? "visible" : "hidden";
     } catch (error) {
         console.error("Status refresh failed:", error);
     }
 }
 
-$("startCamera").addEventListener("click", () => postAction("/api/camera/start"));
-$("stopCamera").addEventListener("click", () => postAction("/api/camera/stop"));
-$("capture").addEventListener("click", () => postAction("/api/capture"));
+$("startCamera").addEventListener("click", startBrowserCamera);
+$("stopCamera").addEventListener("click", stopBrowserCamera);
+$("capture").addEventListener("click", captureBrowserCamera);
 $("retake").addEventListener("click", () => postAction("/api/retake"));
 $("save").addEventListener("click", () => postAction("/api/save"));
 
 $("imageUpload").addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
-    const form = new FormData();
-    form.append("image", file);
-    await postAction("/api/upload", form);
+    await sendImageForInspection(file, file.name);
     event.target.value = "";
 });
 
 refreshStatus();
 setInterval(refreshStatus, 1000);
-
 
 $("registerStudent").addEventListener("click", async () => {
     const uid = $("registrationUid").textContent.trim();
